@@ -2,13 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Cyber-Drift 3D</title>
 <style>
-  body { margin: 0; background: #050510; color: #00f3ff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
-  h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: 3px; color: #00f3ff; text-shadow: 0 0 10px #00f3ff; }
-  #hud { display: flex; gap: 20px; font-size: 16px; font-weight: bold; margin-bottom: 8px; padding: 5px 18px; border: 1px solid #00f3ff; border-radius: 20px; }
-  canvas { border: 2px solid #00f3ff; border-radius: 8px; box-shadow: 0 0 25px rgba(0,243,255,0.3); background: #090919; }
-  p { margin: 8px 0 2px; font-size: 12px; color: #aaa; }
+  body { margin: 0; background: #050510; color: #00f3ff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; touch-action: manipulation; user-select: none; }
+  h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: 3px; color: #00f3ff; text-shadow: 0 0 10px #00f3ff; }
+  #hud { display: flex; gap: 20px; font-size: 15px; font-weight: bold; margin-bottom: 8px; padding: 5px 18px; border: 1px solid #00f3ff; border-radius: 20px; }
+  canvas { border: 2px solid #00f3ff; border-radius: 8px; box-shadow: 0 0 25px rgba(0,243,255,0.3); background: #090919; max-width: 94vw; max-height: 68vh; }
+  p { margin: 8px 0 2px; font-size: 12px; color: #aaa; text-align: center; padding: 0 10px; }
   b { color: #00f3ff; font-size: 13px; }
 </style>
 </head>
@@ -16,8 +17,8 @@
   <h1>CYBER-DRIFT 3D</h1>
   <div id="hud"><span>SCORE: <span id="sc">0</span></span><span style="color:#ff007f">SPEED: <span id="sp">120</span> km/h</span></div>
   <canvas id="c" width="460" height="420"></canvas>
-  <p>Left (←) & Right (→) Keys to Drive | Space to Restart</p>
-  <b>3D Perspective Engine • B.Tech Project</b>
+  <p>Laptop: Left (←) & Right (→) Keys | Mobile: Tap Left / Right Side</p>
+  <b>3D Perspective Engine • B.Tech Data Science Project</b>
   <script>
     const c = document.getElementById("c"), ctx = c.getContext("2d");
     const sc = document.getElementById("sc"), sp = document.getElementById("sp");
@@ -25,11 +26,30 @@
     let lane = 0, vx = 0, score = 0, spd = 0.012, off = 0, over = false;
     let o1 = { l: -1, z: 0.15, col: "#ff0055" }, o2 = { l: 1, z: 0.6, col: "#ffaa00" };
 
+    function restart() { lane = 0; vx = 0; score = 0; spd = 0.012; over = false; o1.z = 0.1; o2.z = 0.55; loop(); }
+
     document.onkeydown = e => {
-      if (over && e.code === "Space") { lane = 0; vx = 0; score = 0; spd = 0.012; over = false; o1.z = 0.1; o2.z = 0.55; loop(); }
+      if (over && e.code === "Space") restart();
       if (e.code === "ArrowLeft" && lane > -1) lane--;
       if (e.code === "ArrowRight" && lane < 1) lane++;
     };
+
+    c.addEventListener("touchstart", e => {
+      e.preventDefault();
+      if (over) { restart(); return; }
+      let rect = c.getBoundingClientRect();
+      let touchX = e.touches[0].clientX - rect.left;
+      if (touchX < rect.width / 2 && lane > -1) lane--;
+      if (touchX >= rect.width / 2 && lane < 1) lane++;
+    }, { passive: false });
+
+    c.addEventListener("mousedown", e => {
+      if (over) { restart(); return; }
+      let rect = c.getBoundingClientRect();
+      let clickX = e.clientX - rect.left;
+      if (clickX < rect.width / 2 && lane > -1) lane--;
+      if (clickX >= rect.width / 2 && lane < 1) lane++;
+    });
 
     function rLane() { let r = Math.floor(Math.random() * 3); return r === 0 ? -1 : (r === 1 ? 0 : 1); }
 
@@ -93,11 +113,13 @@
 
       if (over) {
         ctx.fillStyle = "rgba(5,5,16,0.82)"; ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = "#ff007f"; ctx.font = "bold 32px sans-serif"; ctx.textAlign = "center"; ctx.fillText("SYSTEM CRASH!", W / 2, 190);
-        ctx.fillStyle = "#00f3ff"; ctx.font = "18px sans-serif"; ctx.fillText("Score: " + score + " | Press SPACE", W / 2, 230);
+        ctx.fillStyle = "#ff007f"; ctx.font = "bold 30px sans-serif"; ctx.textAlign = "center"; ctx.fillText("SYSTEM CRASH!", W / 2, 185);
+        ctx.fillStyle = "#00f3ff"; ctx.font = "17px sans-serif"; ctx.fillText("Score: " + score, W / 2, 222);
+        ctx.fillStyle = "#fff"; ctx.font = "14px sans-serif"; ctx.fillText("Tap Screen or Press SPACE", W / 2, 255);
       } else { requestAnimationFrame(loop); }
     }
     loop();
   </script>
 </body>
 </html>
+
