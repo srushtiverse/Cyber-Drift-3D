@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cyber-Drift 3D</title>
+<style>
+  body { margin: 0; background: #050510; color: #00f3ff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+  h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: 3px; color: #00f3ff; text-shadow: 0 0 10px #00f3ff; }
+  #hud { display: flex; gap: 20px; font-size: 16px; font-weight: bold; margin-bottom: 8px; padding: 5px 18px; border: 1px solid #00f3ff; border-radius: 20px; }
+  canvas { border: 2px solid #00f3ff; border-radius: 8px; box-shadow: 0 0 25px rgba(0,243,255,0.3); background: #090919; }
+  p { margin: 8px 0 2px; font-size: 12px; color: #aaa; }
+  b { color: #00f3ff; font-size: 13px; }
+</style>
+</head>
+<body>
+  <h1>CYBER-DRIFT 3D</h1>
+  <div id="hud"><span>SCORE: <span id="sc">0</span></span><span style="color:#ff007f">SPEED: <span id="sp">120</span> km/h</span></div>
+  <canvas id="c" width="460" height="420"></canvas>
+  <p>Left (←) & Right (→) Keys to Drive | Space to Restart</p>
+  <b>3D Perspective Engine • B.Tech Project</b>
+  <script>
+    const c = document.getElementById("c"), ctx = c.getContext("2d");
+    const sc = document.getElementById("sc"), sp = document.getElementById("sp");
+    const W = 460, H = 420, hor = 150;
+    let lane = 0, vx = 0, score = 0, spd = 0.012, off = 0, over = false;
+    let o1 = { l: -1, z: 0.15, col: "#ff0055" }, o2 = { l: 1, z: 0.6, col: "#ffaa00" };
+
+    document.onkeydown = e => {
+      if (over && e.code === "Space") { lane = 0; vx = 0; score = 0; spd = 0.012; over = false; o1.z = 0.1; o2.z = 0.55; loop(); }
+      if (e.code === "ArrowLeft" && lane > -1) lane--;
+      if (e.code === "ArrowRight" && lane < 1) lane++;
+    };
+
+    function rLane() { let r = Math.floor(Math.random() * 3); return r === 0 ? -1 : (r === 1 ? 0 : 1); }
+
+    function proj(l, z) {
+      let p = Math.pow(z, 1.6), y = hor + p * (H - hor), rw = 25 + p * 200;
+      return { x: W / 2 + l * rw * 0.62, y: y, s: 0.12 + p * 0.88, rw: rw };
+    }
+
+    function car(x, y, s, col, p) {
+      let w = 75 * s, h = 42 * s;
+      ctx.save(); ctx.translate(x, y);
+      ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(-w * 0.55, -3 * s, w * 1.1, 8 * s);
+      ctx.fillStyle = "#000"; ctx.fillRect(-w * 0.5, -10 * s, w * 0.16, 12 * s); ctx.fillRect(w * 0.34, -10 * s, w * 0.16, 12 * s);
+      ctx.shadowBlur = 12 * s; ctx.shadowColor = col; ctx.fillStyle = col;
+      ctx.beginPath(); ctx.moveTo(-w * 0.48, -5 * s); ctx.lineTo(w * 0.48, -5 * s); ctx.lineTo(w * 0.4, -h * 0.55); ctx.lineTo(-w * 0.4, -h * 0.55); ctx.fill();
+      ctx.fillStyle = "#101528";
+      ctx.beginPath(); ctx.moveTo(-w * 0.34, -h * 0.55); ctx.lineTo(w * 0.34, -h * 0.55); ctx.lineTo(w * 0.24, -h); ctx.lineTo(-w * 0.24, -h); ctx.fill();
+      ctx.fillStyle = p ? "#ff0044" : "#fff";
+      ctx.fillRect(-w * 0.4, -h * 0.4, w * 0.2, 4 * s); ctx.fillRect(w * 0.2, -h * 0.4, w * 0.2, 4 * s);
+      ctx.restore();
+    }
+
+    function updObs(o) {
+      o.z += spd;
+      if (o.z > 0.85 && o.z < 0.96 && o.l === lane) over = true;
+      if (o.z > 1.05) { o.z = 0.02; o.l = rLane(); score += 10; if (score % 50 === 0) spd += 0.0015; }
+    }
+
+    function loop() {
+      if (!over) {
+        off = (off + spd * 1.5) % (1 / 12);
+        vx += (lane - vx) * 0.2;
+        updObs(o1); updObs(o2);
+        sc.innerText = score; sp.innerText = Math.round(120 + (spd - 0.012) * 18000);
+      }
+      ctx.clearRect(0, 0, W, H);
+      let g = ctx.createLinearGradient(0, 0, 0, hor);
+      g.addColorStop(0, "#050514"); g.addColorStop(1, "#ff007f");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, hor);
+
+      ctx.fillStyle = "#ffe600"; ctx.beginPath(); ctx.arc(W / 2, hor - 8, 48, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#0a061c"; ctx.strokeStyle = "#00f3ff"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(0, hor); ctx.lineTo(70, 105); ctx.lineTo(150, 140); ctx.lineTo(230, 95); ctx.lineTo(310, 138); ctx.lineTo(390, 102); ctx.lineTo(W, hor); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = "#080818"; ctx.fillRect(0, hor, W, H - hor);
+      ctx.fillStyle = "#14142b"; ctx.beginPath(); ctx.moveTo(W / 2 - 25, hor); ctx.lineTo(W / 2 + 25, hor); ctx.lineTo(W / 2 + 225, H); ctx.lineTo(W / 2 - 225, H); ctx.fill();
+      ctx.strokeStyle = "#00f3ff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(W / 2 - 25, hor); ctx.lineTo(W / 2 - 225, H); ctx.moveTo(W / 2 + 25, hor); ctx.lineTo(W / 2 + 225, H); ctx.stroke();
+
+      for (let i = 0; i < 12; i++) {
+        let z = (i / 12 + off) % 1, p1 = proj(0, z), p2 = proj(0, Math.min(1, z + 0.04));
+        ctx.strokeStyle = "rgba(255,0,127,0.2)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, p1.y); ctx.lineTo(W, p1.y); ctx.stroke();
+        ctx.strokeStyle = "rgba(0,243,255,0.7)"; ctx.lineWidth = 1.5 + p1.s * 2; ctx.beginPath();
+        ctx.moveTo(W / 2 - p1.rw * 0.32, p1.y); ctx.lineTo(W / 2 - p2.rw * 0.32, p2.y);
+        ctx.moveTo(W / 2 + p1.rw * 0.32, p1.y); ctx.lineTo(W / 2 + p2.rw * 0.32, p2.y); ctx.stroke();
+      }
+
+      let f = o1.z < o2.z ? o1 : o2, s = o1.z < o2.z ? o2 : o1;
+      let p1 = proj(f.l, f.z); car(p1.x, p1.y, p1.s, f.col, false);
+      let p2 = proj(s.l, s.z); car(p2.x, p2.y, p2.s, s.col, false);
+      let pp = proj(vx, 0.92); car(pp.x, pp.y, pp.s, "#00f3ff", true);
+
+      if (over) {
+        ctx.fillStyle = "rgba(5,5,16,0.82)"; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#ff007f"; ctx.font = "bold 32px sans-serif"; ctx.textAlign = "center"; ctx.fillText("SYSTEM CRASH!", W / 2, 190);
+        ctx.fillStyle = "#00f3ff"; ctx.font = "18px sans-serif"; ctx.fillText("Score: " + score + " | Press SPACE", W / 2, 230);
+      } else { requestAnimationFrame(loop); }
+    }
+    loop();
+  </script>
+</body>
+</html>
